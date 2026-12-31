@@ -1,0 +1,11 @@
+Flask==3.1.2
+Flask-SQLAlchemy==3.1.1
+PyMySQL==1.1.1
+python-dotenv==1.0.1
+cryptography 
+mysql-connector-python
+Werkzeug
+Pillow
+pytesseract
+opencv-python
+numpy
