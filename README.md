@@ -55,18 +55,8 @@ ReClaim_MultiOrg/
 - MySQL Server 8.x (or compatible MySQL version)
 - VS Code (recommended)
 
-## 1. Create the database
 
-Start MySQL and run the following in MySQL Workbench or the MySQL command line:
-
-```sql
-CREATE DATABASE IF NOT EXISTS reclaim_db
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-You can also run `database/schema.sql`.
-
-## 2. Open the project and create a virtual environment
+## 1. Open the project and create a virtual environment
 
 In VS Code, open the `ReClaim_MultiOrg` folder.
 
@@ -89,28 +79,9 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## 3. Configure environment variables
 
-Copy `.env.example` to a new file named `.env` in the project root.
 
-Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Then edit `.env`:
-
-```env
-SECRET_KEY=put-a-long-random-secret-here
-DATABASE_URL=mysql+pymysql://root:MyPassword@localhost:3306/reclaim_db?charset=utf8mb4
-UPLOAD_FOLDER=uploads
-MAX_CONTENT_LENGTH_MB=10
-```
-
-Replace `MyPassword` with your actual MySQL password. Do not commit `.env` or share it. If the password contains URL-reserved characters such as `@`, `#`, `/`, `:` or `%`, URL-encode those characters in the connection URL.
-
-## 4. Create the database tables
+## 2. Create the database tables
 
 With the virtual environment activated and `.env` configured:
 
@@ -126,7 +97,7 @@ ReClaim database tables created. No demo data was inserted.
 
 This creates empty tables. It does not insert demo users or claims.
 
-## 5. Run ReClaim
+## 3. Run ReClaim
 
 ```bash
 flask --app app run --debug
@@ -146,7 +117,7 @@ http://127.0.0.1:5000
 
 Keep the terminal open while using the application. Press `Ctrl+C` to stop the server.
 
-## 6. First-time application setup
+## 4. First-time application setup
 
 1. Open the application and select **Register organization**.
 2. Register the organization and the first Manager account.
@@ -163,19 +134,6 @@ employee_id,full_name,email,department,initial_password
 ```
 
 Initial passwords must contain at least 10 characters. The backend hashes passwords before storing them. Handle the CSV securely because it contains initial passwords.
-
-## 7. GitHub: what to commit and what not to commit
-
-<!-- Commit:
-- Python source files
-- HTML, CSS and JavaScript
-- `requirements.txt`
-- `database/schema.sql`
-- `.env.example`
-- `README.md`
-- `employee_import_template.csv`
-
-
 
 The supplied `.gitignore` excludes these items.
 
