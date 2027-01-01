@@ -267,3 +267,170 @@ def submit_claim():
     }), 201
 
 
+# ==========================================
+# LIST CLAIMS
+# ==========================================
+
+@bp.get("/api/claims")
+@login_required
+def list_claims():
+
+    user = current_user()
+
+    query = Claim.query.filter_by(
+        organization_id=user.organization_id
+    )
+
+    # Employee sees only their own claims.
+    if user.role == "EMPLOYEE":
+
+        query = query.filter_by(
+            employee_id=user.id
+        )
+
+    # Manager sees claims belonging to the organization.
+    elif user.role == "MANAGER":
+
+        pass
+
+    # Finance sees only manager-approved claims.
+    elif user.role == "FINANCE":
+
+        query = query.filter(
+            Claim.status.in_([
+                "APPROVED",
+                "UNDER_FINANCE_REVIEW",
+                "REIMBURSED"
+            ])
+        )
+
+    claims = query.order_by(
+        Claim.created_at.desc()
+    ).all()
+
+    claim_rows = []
+
+    for claim in claims:
+
+        row = claim_dict(
+            claim,
+            include_internal=(user.role == "MANAGER")
+        )
+
+        # Finance sees the approved amount,
+        # not the original employee-entered amount.
+        if user.role == "FINANCE":
+
+            row["claimed_amount"] = money(claim.amount)
+
+            row["amount"] = money(
+                claim.approved_amount
+                if claim.approved_amount is not None
+                else claim.amount
+            )
+
+            row["approved_amount"] = money(claim.approved_amount)
+
+        claim_rows.append(row)
+
+    return jsonify({
+        "ok": True,
+        "claims": claim_rows
+    })
+
+
+# ==========================================
+# VIEW ORIGINAL UPLOADED BILL
+# ==========================================
+
+@bp.get("/api/claims/<int:claim_id>/bill")
+@login_required
+def get_claim_bill(claim_id):
+
+    user = current_user()
+
+    claim = Claim.query.filter_by(
+        id=claim_id,
+        organization_id=user.organization_id
+    ).first()
+
+    if not claim:
+        return json_error("Claim not found.", 404)
+
+    # Employee can access only their own bill.
+    if user.role == "EMPLOYEE" and claim.employee_id != user.id:
+
+        return json_error(
+            "You cannot access this bill.",
+            403
+        )
+
+    # Finance can access only manager-approved claims.
+    if (
+        user.role == "FINANCE"
+        and claim.status not in {
+            "APPROVED",
+            "UNDER_FINANCE_REVIEW",
+            "REIMBURSED"
+        }
+    ):
+
+        return json_error(
+            "This claim has not been approved by the manager.",
+            403
+        )
+
+    return send_from_directory(
+        current_app.config["UPLOAD_FOLDER"],
+        claim.bill_storage_name,
+        as_attachment=False,
+        download_name=claim.bill_filename
+    )
+
+
+# ==========================================
+# DASHBOARD STATISTICS
+# ==========================================
+
+@bp.get("/api/dashboard")
+@login_required
+def dashboard():
+
+    user = current_user()
+
+    base = Claim.query.filter_by(
+        organization_id=user.organization_id
+    )
+
+    if user.role == "EMPLOYEE":
+
+        base = base.filter_by(
+            employee_id=user.id
+        )
+
+    elif user.role == "FINANCE":
+
+        base = base.filter(
+            Claim.status.in_([
+                "APPROVED",
+                "UNDER_FINANCE_REVIEW",
+                "REIMBURSED"
+            ])
+        )
+
+    claims = base.all()
+
+    counts = {}
+
+    for status in CLAIM_STATUSES:
+
+        counts[status] = sum(
+            1 for claim in claims
+            if claim.status == status
+        )
+
+    return jsonify({
+        "ok": True,
+        "counts": counts,
+        "total_claims": len(claims)
+    })
